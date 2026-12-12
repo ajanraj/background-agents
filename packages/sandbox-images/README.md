@@ -145,10 +145,10 @@ asynchronous. Vercel discovery uses retained named sandbox records; snapshots wh
 record has already been removed need provider-native inventory/manual review. Modal retention is
 outside this command's scope; E2B templates also use a separate provider lifecycle.
 
-The `filesystem` phase also runs `opencode models --refresh` for the runtime user, so sessions
-without a prepared image still see models newer than the pinned OpenCode release. It is best-effort:
-a failure leaves OpenCode's built-in catalog in use. Prepared repository and environment images
-refresh the catalog on every build.
+The `filesystem` phase runs `python -m sandbox_runtime.model_catalog --refresh` to persist the
+[shared model catalog](../../docs/IMAGE_PREBUILD.md#model-catalog) outside disposable caches.
+Prepared repository and environment images also refresh it on every build. A failed refresh requires
+a usable existing catalog for the build to continue.
 
 **Prepared repository images do not automatically refresh when the base toolchain changes.** Use the
 existing repository/environment image-build workflow to rebuild them after dependency-only updates

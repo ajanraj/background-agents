@@ -187,20 +187,19 @@ flowchart TD
 
 #### Model catalog
 
-OpenCode reads its provider and model catalog from `~/.cache/opencode/models.json` when that file
-exists, and otherwise from the catalog compiled into the pinned OpenCode binary. It downloads a
-newer catalog in the background, but only the next OpenCode process reads it. Without a file on
-disk, a fresh sandbox would never know about a model published after the pinned OpenCode release.
+OpenCode and Codex share the file at `OPENCODE_MODELS_PATH`. The runtime defaults to
+`~/.local/share/openinspect/models.json` under the sandbox user's home directory. If you set a
+custom `OPENCODE_MODELS_URL` without specifying a path, the runtime uses a separate filename in that
+directory based on the URL's SHA-256 hash.
 
-The build runs `opencode models --refresh`, which writes the published catalog to that file, so
-every session started from the image resolves models as of the build and session boots do no extra
-work. The step is best-effort: a failure is logged and the build continues. OpenCode's own
-environment variables (`OPENCODE_MODELS_URL`, `OPENCODE_MODELS_PATH`) apply to the refresh as they
-do to sessions.
+Base image, repository and environment builds refresh the catalog. If the refresh fails, the build
+can reuse an existing catalog with at least one usable OpenAI price. Without one, the build fails.
+At startup the runtime reuses a valid catalog even when it lacks a newly released model.
 
-Codex sessions price their token usage from the same file, so a model published after the image was
-built has no price there: its turns are recorded as $0 with a timeline warning until the image is
-rebuilt.
+Before using a new model, check its entry in the rebuilt sandbox's file. For GPT-6.3 Astra, verify
+that `openai.models["gpt-6.3-astra"].cost.input` and `openai.models["gpt-6.3-astra"].cost.output`
+are both positive. If the price is missing, Codex records $0 for the turn and shows a timeline
+warning. Check the catalog source and build logs, then rebuild and verify the file again.
 
 The control plane publishes finalization through its `Jobs` port. Cloudflare delivers it with a
 Queue and stores build state in D1; Node delivers it with the `jobs.db` poller and stores build
@@ -379,9 +378,8 @@ Things to know:
   with every clone and everything `setup.sh` put there) and changes under `/etc`, `/usr`, `/opt`,
   `/var`, `/root` and `/srv` are saved; `/tmp` and `~/.cache` are not. A setup script that warms a
   cache under `~/.cache` (pip, uv, Playwright browsers) does not carry it into the image — point
-  such caches somewhere under the workspace instead. OpenCode's refreshed
-  [model catalog](#model-catalog) lives under `~/.cache` too, so sessions from a Boat image resolve
-  models from the pinned binary's catalog until OpenCode's own background refresh lands.
+  such caches somewhere under the workspace instead. Boat retains the shared
+  [model catalog](#model-catalog) at its default location under `~/.local/share/openinspect`.
 - **Build state stays out of the image.** The Boat launcher keeps an image build's lock, log and
   runtime state under `/tmp`, so the saved disk carries the workspace and nothing of the build that
   produced it; a session's first boot from the image creates its own state under

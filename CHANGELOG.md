@@ -8,9 +8,10 @@ New features, integrations, and notable improvements to Open-Inspect — newest 
 defaults to medium in OpenCode and low in Codex.
 
 **Codex CLI 0.177.3.** Rebuild sandbox images and snapshots to use GPT-6.3 Astra with a ChatGPT
-subscription. Before using the model, verify that the rebuilt sandbox's cached catalog lists nonzero
-input and output prices for `gpt-6.3-astra`. A failed refresh can leave an older catalog in place,
-causing Codex to report $0 for these turns.
+subscription. Check the [model catalog](docs/IMAGE_PREBUILD.md#model-catalog) at
+`OPENCODE_MODELS_PATH` (default `~/.local/share/openinspect/models.json`) for nonzero input and
+output prices for `gpt-6.3-astra`. A failed refresh can leave an older catalog in place, causing
+Codex to report $0 for these turns.
 
 If the new runtime opens state saved by an older Codex version, it starts a fresh Codex thread. The
 conversation remains visible in Open-Inspect.
